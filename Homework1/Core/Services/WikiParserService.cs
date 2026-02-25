@@ -68,7 +68,7 @@ namespace Homework1.Core.Services
             int importedCount = 0;
             foreach (var title in shuffled)
             {
-                if (importedCount >= 5) break;
+                if (importedCount >= 2) break;
 
                 // CHECK IF EXISTS
                 if (await _articleService.ArticleExistsAsync(title, ct))

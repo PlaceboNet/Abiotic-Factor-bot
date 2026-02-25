@@ -5,8 +5,10 @@ using Homework1.Infrastructure.DataAccess.Repositories;
 using Homework1.Infrastructure;
 using Homework1.TelegramBot;
 using Homework1.TelegramBot.Scenario;
+using Microsoft.Extensions.Configuration;
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -32,7 +34,7 @@ namespace Homework1
             "\n/help - справка по командам" +
             "\n/info - информация о проекте";
 
-        public static string info = "Abiotic Factor Encyclopedia Bot v1.0\nРусское сообщество";
+        public static string info = "Abiotic Factor Wiki v1.0\nРусское сообщество";
 
         private static ITelegramBotClient? _botClient;
         private static CancellationTokenSource? _cts;
@@ -41,8 +43,26 @@ namespace Homework1
         {
             Console.WriteLine("Запуск бота...");
 
-            var connectionString = "Host=localhost;Port=5432;Database=Database;Username=postgres;Password=Password;";
-            
+            // Загрузка конфигурации из файла appsettings.json
+            var configuration = new ConfigurationBuilder()
+                .SetBasePath(AppDomain.CurrentDomain.BaseDirectory)
+                .AddJsonFile("appsettings.json", optional: false, reloadOnChange: true)
+                .Build();
+
+            var connectionString = configuration.GetConnectionString("DefaultConnection");
+            if (string.IsNullOrEmpty(connectionString))
+            {
+                Console.WriteLine("Ошибка: Строка подключения DefaultConnection не найдена в appsettings.json");
+                return;
+            }
+
+            var botToken = configuration["BotConfiguration:BotToken"];
+            if (string.IsNullOrEmpty(botToken))
+            {
+                Console.WriteLine("Ошибка: BotToken не найден в appsettings.json");
+                return;
+            }
+
             var contextFactory = new DataContextFactory(connectionString);
             contextFactory.EnsureCreated();
 
@@ -68,18 +88,16 @@ namespace Homework1
                 new ListArticlesScenario(articleService)
             };
 
-            var botToken = "Token";
             var updateHandler = new UpdateHandler(userService, articleService, wikiParserService, contextRepository, scenarios);
 
             var backgroundTaskRunner = new Homework1.BackgroundTasks.BackgroundTaskRunner();
             
-            // Фоновая задача парсинга Вики (каждую минуту)
             backgroundTaskRunner.AddTask(new Homework1.BackgroundTasks.WikiParserBackgroundTask(wikiParserService));
 
-            // Фоновая задача уведомлений (каждую минуту)
             backgroundTaskRunner.AddTask(new Homework1.BackgroundTasks.NotificationBackgroundTask(
                 notificationService,
                 new TelegramBotClient(botToken)));
+
 
             try
             {
@@ -119,14 +137,22 @@ namespace Homework1
 
                 while (!_cts.Token.IsCancellationRequested)
                 {
-                    if (Console.KeyAvailable)
+                    try
                     {
-                        var key = Console.ReadKey(true);
-                        if (key.Key == ConsoleKey.A) break;
-                        if (key.Key == ConsoleKey.Q)
+                        if (Console.KeyAvailable)
                         {
-                            wikiParserService.ToggleEnabled();
+                            var key = Console.ReadKey(true);
+                            if (key.Key == ConsoleKey.A) break;
+                            if (key.Key == ConsoleKey.Q)
+                            {
+                                wikiParserService.ToggleEnabled();
+                            }
                         }
+                    }
+                    catch (InvalidOperationException)
+                    {
+                        // Ожидаем бесконечно, если консоль перенаправлена
+                        await Task.Delay(Timeout.Infinite, _cts.Token);
                     }
                     await Task.Delay(100);
                 }

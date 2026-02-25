@@ -10,6 +10,7 @@ namespace Homework1.Core.Services
     {
         private readonly HttpClient _httpClient;
         private const string ApiUrl = "https://api.mymemory.translated.net/get";
+        private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, string> Cache = new();
 
         public TranslationService(HttpClient httpClient)
         {
@@ -24,9 +25,12 @@ namespace Homework1.Core.Services
         {
             if (string.IsNullOrWhiteSpace(text)) return text;
 
+            // Check cache first
+            var cacheKey = $"{fromLanguage}|{toLanguage}|{text}";
+            if (Cache.TryGetValue(cacheKey, out var cached)) return cached;
+
             try
             {
-                // MyMemory has limits on text length (usually 500 characters per request for better compatibility)
                 const int maxChunkSize = 500;
                 var result = new System.Text.StringBuilder();
                 
@@ -35,35 +39,64 @@ namespace Homework1.Core.Services
                     var chunkSize = Math.Min(maxChunkSize, text.Length - i);
                     var chunk = text.Substring(i, chunkSize);
                     
-                    var url = $"{ApiUrl}?q={Uri.EscapeDataString(chunk)}&langpair={fromLanguage}|{toLanguage}";
-                    var response = await _httpClient.GetStringAsync(url, ct);
-                    var json = JsonDocument.Parse(response);
-
-                    if (json.RootElement.TryGetProperty("responseData", out var responseData))
+                    var chunkCacheKey = $"{fromLanguage}|{toLanguage}|{chunk}";
+                    if (Cache.TryGetValue(chunkCacheKey, out var cachedChunk))
                     {
-                        var translatedChunk = responseData.GetProperty("translatedText").GetString();
-                        if (!string.IsNullOrEmpty(translatedChunk))
+                        result.Append(cachedChunk);
+                        continue;
+                    }
+
+                    var url = $"{ApiUrl}?q={Uri.EscapeDataString(chunk)}&langpair={fromLanguage}|{toLanguage}";
+                    
+                    try 
+                    {
+                        var response = await _httpClient.GetAsync(url, ct);
+                        
+                        if (response.StatusCode == (HttpStatusCode)429)
                         {
-                            result.Append(WebUtility.HtmlDecode(translatedChunk));
+                            Console.WriteLine("[TranslationService] Error 429: Too many requests. Skipping remaining chunks.");
+                            return text;
                         }
-                        else
+
+                        response.EnsureSuccessStatusCode();
+                        
+                        var jsonString = await response.Content.ReadAsStringAsync(ct);
+                        var json = JsonDocument.Parse(jsonString);
+
+                        if (json.RootElement.TryGetProperty("responseData", out var responseData))
                         {
-                            result.Append(chunk); // Fallback to original chunk if translation fails
+                            var translatedChunk = responseData.GetProperty("translatedText").GetString();
+                            if (!string.IsNullOrEmpty(translatedChunk))
+                            {
+                                var decoded = WebUtility.HtmlDecode(translatedChunk);
+                                result.Append(decoded);
+                                Cache.TryAdd(chunkCacheKey, decoded);
+                            }
+                            else
+                            {
+                                result.Append(chunk);
+                            }
                         }
                     }
+                    catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.TooManyRequests)
+                    {
+                        Console.WriteLine("[TranslationService] Rate limit hit (429).");
+                        return text;
+                    }
                     
-                    // Small delay to respect API rate limits
-                    await Task.Delay(200, ct);
+                    await Task.Delay(500, ct);
                 }
 
-                return result.ToString();
+                var finalResult = result.ToString();
+                Cache.TryAdd(cacheKey, finalResult);
+                return finalResult;
             }
             catch (Exception ex)
             {
                 Console.WriteLine($"[TranslationService] Error: {ex.Message}");
             }
 
-            return text; // Return original if translation fails
+            return text;
         }
     }
 }

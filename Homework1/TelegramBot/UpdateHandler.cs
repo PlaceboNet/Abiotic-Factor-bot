@@ -31,7 +31,7 @@ namespace Homework1.TelegramBot
         {
             new KeyboardButton[] { "🔍 Поиск", "📚 Статьи", "⭐ Избранное" },
             new KeyboardButton[] { "❓ Помощь", "❌ Отмена", "ℹ️ Инфо" },
-            new KeyboardButton[] { "⚙️ Админ" }
+            new KeyboardButton[] { "⚙️ Админ", "🔄 Сменить роль" }
         })
         {
             ResizeKeyboard = true
@@ -84,6 +84,7 @@ namespace Homework1.TelegramBot
             else if (messageText == "ℹ️ Инфо") messageText = "/info";
             else if (messageText == "❌ Отмена") messageText = "/cancel";
             else if (messageText == "⚙️ Админ") messageText = "/admin";
+            else if (messageText == "🔄 Сменить роль") messageText = "/switch";
 
             if (messageText == "/cancel")
             {
@@ -131,6 +132,15 @@ namespace Homework1.TelegramBot
                         break;
                     case "/admin":
                         await StartScenario(botClient, telegramUserId, ScenarioType.Admin, message.Chat.Id, ct);
+                        break;
+                    case "/switch":
+                        if (user != null)
+                        {
+                            var newRole = user.Role == UserRole.User ? UserRole.Admin : UserRole.User;
+                            await _userService.ChangeRoleAsync(user.Id, newRole, ct);
+                            var roleName = newRole == UserRole.Admin ? "Администратор" : "Пользователь";
+                            await botClient.SendMessage(message.Chat.Id, $"Ваша роль изменена на: <b>{roleName}</b>", parseMode: ParseMode.Html, replyMarkup: _mainKeyboard, cancellationToken: ct);
+                        }
                         break;
                     case "/promote":
                         if (user != null)
@@ -191,12 +201,19 @@ namespace Homework1.TelegramBot
                     var escapedContent = System.Net.WebUtility.HtmlEncode(article.Content);
                     var escapedSource = System.Net.WebUtility.HtmlEncode(article.SourceUrl ?? "не указан");
                     
-                    var inlineKeyboard = new InlineKeyboardMarkup(new[]
+                    var buttons = new List<InlineKeyboardButton>
                     {
                         isFavorite 
                             ? InlineKeyboardButton.WithCallbackData("⭐ Удалить из избранного", $"unfav_{article.Id}")
                             : InlineKeyboardButton.WithCallbackData("⭐ В избранное", $"fav_{article.Id}")
-                    });
+                    };
+
+                    if (user.Role == UserRole.Admin)
+                    {
+                        buttons.Add(InlineKeyboardButton.WithCallbackData("📝 Редактировать", $"edit_{article.Id}"));
+                    }
+
+                    var inlineKeyboard = new InlineKeyboardMarkup(buttons);
 
                     await botClient.SendMessage(callbackQuery.Message!.Chat.Id, $"<b>{escapedTitle}</b>\n\n{escapedContent}\n\nИсточник: {escapedSource}", parseMode: ParseMode.Html, replyMarkup: inlineKeyboard, cancellationToken: ct);
                 }
@@ -229,6 +246,11 @@ namespace Homework1.TelegramBot
             }
             else if (data.StartsWith("approve_"))
             {
+                if (user.Role != UserRole.Admin)
+                {
+                    await botClient.AnswerCallbackQuery(callbackQuery.Id, "У вас нет прав для этого действия.", cancellationToken: ct);
+                    return;
+                }
                 var articleId = Guid.Parse(data.Substring(8));
                 await _articleService.ApproveArticleAsync(articleId, ct);
                 var article = await _articleService.GetArticleAsync(articleId, ct);
@@ -242,6 +264,11 @@ namespace Homework1.TelegramBot
             }
             else if (data.StartsWith("del_"))
             {
+                if (user.Role != UserRole.Admin)
+                {
+                    await botClient.AnswerCallbackQuery(callbackQuery.Id, "У вас нет прав для этого действия.", cancellationToken: ct);
+                    return;
+                }
                 var articleId = Guid.Parse(data.Substring(4));
                 await _articleService.DeleteArticleAsync(articleId, ct);
                 await botClient.AnswerCallbackQuery(callbackQuery.Id, "Статья удалена!", cancellationToken: ct);
@@ -250,6 +277,11 @@ namespace Homework1.TelegramBot
 
             else if (data.StartsWith("edit_"))
             {
+                if (user.Role != UserRole.Admin)
+                {
+                    await botClient.AnswerCallbackQuery(callbackQuery.Id, "У вас нет прав для этого действия.", cancellationToken: ct);
+                    return;
+                }
                 var articleId = Guid.Parse(data.Substring(5));
                 var context = new ScenarioContext(callbackQuery.From.Id, ScenarioType.EditArticle);
                 context.SetData("ArticleId", articleId);

@@ -11,5 +11,6 @@ namespace Homework1.Core.Services
         Task<AbioticUser?> GetUserByTelegramUserIdAsync(long telegramUserId, CancellationToken cancellationToken = default);
         Task<AbioticUser> RegisterUserAsync(long telegramUserId, string telegramUserName, CancellationToken cancellationToken = default);
         Task PromoteToAdminAsync(Guid userId, CancellationToken ct = default);
+        Task ChangeRoleAsync(Guid userId, UserRole newRole, CancellationToken ct = default);
     }
 }

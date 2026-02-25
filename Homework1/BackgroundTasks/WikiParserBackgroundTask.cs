@@ -10,7 +10,7 @@ namespace Homework1.BackgroundTasks
         private readonly IWikiParserService _wikiParserService;
 
         public WikiParserBackgroundTask(IWikiParserService wikiParserService) 
-            : base(TimeSpan.FromMinutes(1), "WikiParserTask")
+            : base(TimeSpan.FromMinutes(30), "WikiParserTask")
         {
             _wikiParserService = wikiParserService;
         }

@@ -51,5 +51,14 @@ namespace Homework1.Core.Services
                 await _userRepository.UpdateAsync(user, ct);
             }
         }
+        public async Task ChangeRoleAsync(Guid userId, UserRole newRole, CancellationToken ct = default)
+        {
+            var user = await _userRepository.GetUserAsync(userId, ct);
+            if (user != null)
+            {
+                user.Role = newRole;
+                await _userRepository.UpdateAsync(user, ct);
+            }
+        }
     }
 }
