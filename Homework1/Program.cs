@@ -43,7 +43,6 @@ namespace Homework1
         {
             Console.WriteLine("Запуск бота...");
 
-            // Загрузка конфигурации из файла appsettings.json
             var configuration = new ConfigurationBuilder()
                 .SetBasePath(AppDomain.CurrentDomain.BaseDirectory)
                 .AddJsonFile("appsettings.json", optional: false, reloadOnChange: true)
@@ -112,7 +111,6 @@ namespace Homework1
 
                 backgroundTaskRunner.StartTasks(_cts.Token);
                 
-                // Регистрация команд в меню Telegram
                 await _botClient.SetMyCommands(new[]
                 {
                     new BotCommand { Command = "search", Description = "Найти информацию" },
@@ -151,7 +149,6 @@ namespace Homework1
                     }
                     catch (InvalidOperationException)
                     {
-                        // Ожидаем бесконечно, если консоль перенаправлена
                         await Task.Delay(Timeout.Infinite, _cts.Token);
                     }
                     await Task.Delay(100);
