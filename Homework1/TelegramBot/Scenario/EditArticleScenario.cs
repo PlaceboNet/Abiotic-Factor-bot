@@ -30,7 +30,6 @@ namespace Homework1.TelegramBot.Scenario
 
             if (string.IsNullOrEmpty(message.Text))
             {
-                // This is the initial entry into the scenario (called from StartScenario)
                 var article = await _articleService.GetArticleAsync(articleId, ct);
                 if (article == null)
                 {
@@ -48,7 +47,6 @@ namespace Homework1.TelegramBot.Scenario
                 return ScenarioResult.InProgress;
             }
 
-            // User sent the new content
             await _articleService.UpdateArticleAsync(articleId, message.Text, ct);
             await bot.SendMessage(message.Chat.Id, "✅ Текст статьи успешно обновлен! Теперь вы можете одобрить её в /admin.", cancellationToken: ct);
             

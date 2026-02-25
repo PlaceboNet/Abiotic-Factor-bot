@@ -28,9 +28,6 @@ namespace Homework1.TelegramBot.Scenario
 
             var text = "<b>Список всех статей:</b>\n\nВыберите статью из списка ниже:";
             
-            // Generate buttons for articles. 
-            // Note: If there are many articles, we might want pagination, 
-            // but for now let's just show them in a list or chunks.
             var buttons = articles.Select(a => new[] { InlineKeyboardButton.WithCallbackData(a.Title, $"read_{a.Id}") }).ToList();
             var inlineKeyboard = new InlineKeyboardMarkup(buttons);
 

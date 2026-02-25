@@ -53,7 +53,7 @@ namespace Homework1.Core.Services
                 Category = category,
                 SourceUrl = sourceUrl,
                 CreatedAt = DateTime.UtcNow,
-                IsApproved = false // Manual approval required
+                IsApproved = false
             };
             await _articleRepository.AddAsync(article, ct);
         }

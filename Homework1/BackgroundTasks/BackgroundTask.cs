@@ -22,7 +22,6 @@ namespace Homework1.BackgroundTasks
                 }
                 catch (OperationCanceledException) when (ct.IsCancellationRequested)
                 {
-                    // нормально завершаемся при отмене
                 }
                 catch (Exception ex)
                 {

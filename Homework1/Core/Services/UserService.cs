@@ -34,10 +34,9 @@ namespace Homework1.Core.Services
                 Id = Guid.NewGuid(),
                 TelegramUserId = telegramUserId,
                 TelegramUserName = telegramUserName,
-                Role = UserRole.User // Default role
+                Role = UserRole.User
             };
             
-            // First user could be admin for testing purposes, but let's stick to manual promotion or config
             await _userRepository.AddAsync(user, cancellationToken);
             return user;
         }

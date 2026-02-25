@@ -76,7 +76,6 @@ namespace Homework1.TelegramBot
             var telegramUserId = message.From!.Id;
             var telegramUserName = message.From.Username ?? message.From.FirstName;
 
-            // Map buttons to commands
             if (messageText == "🔍 Поиск") messageText = "/search";
             else if (messageText == "📚 Статьи") messageText = "/all";
             else if (messageText == "⭐ Избранное") messageText = "/favorites";
@@ -224,7 +223,6 @@ namespace Homework1.TelegramBot
                 await _articleService.AddToFavoritesAsync(user.Id, articleId, ct);
                 await botClient.AnswerCallbackQuery(callbackQuery.Id, "Добавлено в избранное!", cancellationToken: ct);
                 
-                // Toggle button to 'unfav'
                 var inlineKeyboard = new InlineKeyboardMarkup(new[]
                 {
                     InlineKeyboardButton.WithCallbackData("⭐ Удалить из избранного", $"unfav_{articleId}")
@@ -237,7 +235,6 @@ namespace Homework1.TelegramBot
                 await _articleService.RemoveFromFavoritesAsync(user.Id, articleId, ct);
                 await botClient.AnswerCallbackQuery(callbackQuery.Id, "Удалено из избранного!", cancellationToken: ct);
                 
-                // Toggle button back to 'fav'
                 var inlineKeyboard = new InlineKeyboardMarkup(new[]
                 {
                     InlineKeyboardButton.WithCallbackData("⭐ В избранное", $"fav_{articleId}")

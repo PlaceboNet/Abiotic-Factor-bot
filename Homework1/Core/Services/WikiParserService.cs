@@ -32,7 +32,6 @@ namespace Homework1.Core.Services
             _articleService = articleService;
             _translationService = translationService;
             _httpClient = new HttpClient();
-            // wiki.gg often requires a proper User-Agent
             _httpClient.DefaultRequestHeaders.Add("User-Agent", "AbioticFactorEncyclopediaBot/1.0 (contact@example.com)");
         }
 
@@ -42,26 +41,21 @@ namespace Homework1.Core.Services
 
             var allTitles = new List<string>();
 
-            // 1. Get some random pages
             var randomPages = await FetchRandomPagesAsync(10, ct);
             allTitles.AddRange(randomPages);
 
-            // 2. Get pages from "Enemies" category
             var enemies = await FetchCategoryPagesAsync("Enemies", 5, ct);
             allTitles.AddRange(enemies);
 
-            // 3. Get pages from "Locations" category
             var locations = await FetchCategoryPagesAsync("Locations", 5, ct);
             allTitles.AddRange(locations);
 
-            // 4. Fallback to allpages with a random starting point
             if (allTitles.Count < 5)
             {
                 var fallback = await FetchAllPagesAsync(ct);
                 allTitles.AddRange(fallback);
             }
 
-            // Shuffle results
             var random = new Random();
             var shuffled = allTitles.Distinct().OrderBy(x => random.Next()).ToList();
 
@@ -70,7 +64,6 @@ namespace Homework1.Core.Services
             {
                 if (importedCount >= 2) break;
 
-                // CHECK IF EXISTS
                 if (await _articleService.ArticleExistsAsync(title, ct))
                 {
                     Console.WriteLine($"[WikiParser] Article '{title}' already exists. Skipping.");
@@ -88,10 +81,8 @@ namespace Homework1.Core.Services
         {
             Console.WriteLine($"[WikiParser] Attempting to import from wiki.gg: {title}");
             
-            // 1. Try direct import
             if (await TryImportTitleAsync(title, ct)) return true;
 
-            // 2. Try English fallback if title has pattern "Russian (English)"
             var englishMatch = System.Text.RegularExpressions.Regex.Match(title, @".*\((.*)\)");
             if (englishMatch.Success)
             {
@@ -100,7 +91,6 @@ namespace Homework1.Core.Services
                 if (await TryImportTitleAsync(englishTitle, ct)) return true;
             }
 
-            // 3. Try search fallback
             Console.WriteLine($"[WikiParser] Direct match for '{title}' failed on wiki.gg. Trying search...");
             var searchResults = await SearchWikiAsync(title, ct);
             foreach (var searchTitle in searchResults)
@@ -115,7 +105,6 @@ namespace Homework1.Core.Services
         {
             try
             {
-                // wiki.gg uses MediaWiki, but action=parse is safer for content when extracts is missing
                 var url = $"{WikiApiUrl}?action=parse&page={Uri.EscapeDataString(title)}&format=json&prop=text|displaytitle&redirects=1";
                 var response = await _httpClient.GetAsync(url, ct);
                 if (!response.IsSuccessStatusCode) return false;
@@ -130,10 +119,8 @@ namespace Homework1.Core.Services
                 var cleanContent = StripHtml(htmlContent);
                 var sourceUrl = $"https://abioticfactor.wiki.gg/wiki/{Uri.EscapeDataString(actualTitle)}";
 
-                // Basic validation
                 if (string.IsNullOrWhiteSpace(cleanContent) || cleanContent.Length < 50) return false;
 
-                // Translate title and content if they look English
                 string translatedTitle = actualTitle;
                 string translatedContent = cleanContent;
 
@@ -157,13 +144,11 @@ namespace Homework1.Core.Services
 
         private bool IsEnglish(string text)
         {
-            // Simple check: if it contains Cyrillic, it's probably Russian
             return !System.Text.RegularExpressions.Regex.IsMatch(text, @"\p{IsCyrillic}");
         }
 
         private string StripHtml(string html)
         {
-            // Remove Navboxes, sidebars and other junk common on wiki.gg
             string step1 = Regex.Replace(html, "<style.*?>.*?</style>", "", RegexOptions.Singleline | RegexOptions.IgnoreCase);
             string step2 = Regex.Replace(step1, "<script.*?>.*?</script>", "", RegexOptions.Singleline | RegexOptions.IgnoreCase);
             string step3 = Regex.Replace(step2, "<div class=\"navbox\".*?>.*?</div>", "", RegexOptions.Singleline | RegexOptions.IgnoreCase);
@@ -171,7 +156,6 @@ namespace Homework1.Core.Services
             string step5 = Regex.Replace(step4, "<table.*?>.*?</table>", "", RegexOptions.Singleline | RegexOptions.IgnoreCase);
             string step6 = Regex.Replace(step5, "<[^>]*>", "");
             
-            // Clean up multiple newlines and spaces
             string step7 = Regex.Replace(step6, @"\s+", " ");
             return System.Net.WebUtility.HtmlDecode(step7).Trim();
         }
@@ -246,7 +230,6 @@ namespace Homework1.Core.Services
         {
             try
             {
-                // Add a random prefix character to get different results from allpages
                 var alpha = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
                 var randomChar = alpha[new Random().Next(alpha.Length)];
                 

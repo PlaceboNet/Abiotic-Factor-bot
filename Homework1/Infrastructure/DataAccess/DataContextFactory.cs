@@ -22,7 +22,6 @@ namespace Homework1.Infrastructure.DataAccess
 
         public void EnsureCreated()
         {
-            // 1. Database Creation
             var builder = new Npgsql.NpgsqlConnectionStringBuilder(_connectionString);
             var targetDb = builder.Database;
             builder.Database = "postgres";
@@ -37,14 +36,12 @@ namespace Homework1.Infrastructure.DataAccess
                 }
             }
 
-            // 2. Table Creation
             using var db = CreateDataContext();
             try { db.CreateTable<AbioticUserModel>(); } catch { }
             try { db.CreateTable<ArticleModel>(); } catch { }
             try { db.CreateTable<FavoriteModel>(); } catch { }
             try { db.CreateTable<NotificationModel>(); } catch { }
             
-            // Indexes
             try { db.Execute("CREATE INDEX IF NOT EXISTS \"IX_Favorite_UserId\" ON \"Favorite\" (\"UserId\")"); } catch { }
             try { db.Execute("CREATE INDEX IF NOT EXISTS \"IX_Article_Title\" ON \"Article\" USING gin (to_tsvector('russian', \"Title\"))"); } catch { }
         }

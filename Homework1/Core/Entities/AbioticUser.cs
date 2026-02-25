@@ -16,7 +16,6 @@ namespace Homework1.Core.Entities
         public string TelegramUserName { get; set; } = string.Empty;
         public UserRole Role { get; set; } = UserRole.User;
         
-        // Navigation properties (optional, depending on ORM needs)
         public List<Favorite>? Favorites { get; set; }
     }
 }

@@ -25,7 +25,6 @@ namespace Homework1.Core.Services
         {
             if (string.IsNullOrWhiteSpace(text)) return text;
 
-            // Check cache first
             var cacheKey = $"{fromLanguage}|{toLanguage}|{text}";
             if (Cache.TryGetValue(cacheKey, out var cached)) return cached;
 

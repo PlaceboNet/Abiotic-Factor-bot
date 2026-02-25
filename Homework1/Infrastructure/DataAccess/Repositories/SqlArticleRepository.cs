@@ -30,7 +30,6 @@ namespace Homework1.Infrastructure.DataAccess.Repositories
         public async Task<IReadOnlyList<Article>> SearchAsync(string query, CancellationToken ct = default)
         {
             using var db = _factory.CreateDataContext();
-            // Basic case-insensitive search if TS Vector is not fully configured yet
             var models = await db.Articles
                 .Where(a => a.IsApproved && (a.Title.ToLower().Contains(query.ToLower()) || a.Content.ToLower().Contains(query.ToLower())))
                 .ToListAsync(ct);

@@ -36,7 +36,6 @@ namespace Homework1.BackgroundTasks
 
             _stoppingCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
 
-            // Отдельная обёртка для логирования и корректной обработки отмены
             static async Task RunSafe(IBackgroundTask task, CancellationToken ct)
             {
                 try
@@ -45,7 +44,6 @@ namespace Homework1.BackgroundTasks
                 }
                 catch (OperationCanceledException) when (ct.IsCancellationRequested)
                 {
-                    // нормально завершаемся при отмене
                 }
                 catch (Exception ex)
                 {
@@ -53,7 +51,6 @@ namespace Homework1.BackgroundTasks
                 }
             }
 
-            // Собираем все таски в один
             _runningTasks = Task.WhenAll(_tasks.Select(t => RunSafe(t, _stoppingCts.Token)));
         }
 
